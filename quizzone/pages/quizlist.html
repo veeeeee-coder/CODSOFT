@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>QuizZone – Browse Quizzes</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <a href="../index.html" class="logo">Quiz<span>Zone</span></a>
+    <div class="nav-links" id="nav-links">
+      <a href="../index.html" class="nav-btn">Home</a>
+      <a href="quizlist.html" class="nav-btn active">Browse Quizzes</a>
+      <a href="create.html" class="nav-btn">Create Quiz</a>
+      <span id="nav-user-area"></span>
+    </div>
+    <button class="hamburger" onclick="toggleMenu()">☰</button>
+  </nav>
+
+  <div class="page-wrap">
+    <h1 class="page-title">📚 Browse <span>Quizzes</span></h1>
+    <p class="text-muted" style="margin-bottom: 28px;">Find a quiz and put your knowledge to the test!</p>
+
+    <!-- SEARCH BAR -->
+    <div class="search-bar">
+      <input type="text" id="search-input" placeholder="Search quizzes by title or category..." oninput="renderList()" />
+      <button onclick="renderList()">Search</button>
+    </div>
+
+    <!-- CATEGORY FILTER BUTTONS -->
+    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 28px;" id="cat-filters">
+      <button class="btn btn-sm btn-outline active-filter" onclick="setFilter('', this)">All</button>
+      <button class="btn btn-sm btn-outline" onclick="setFilter('Technology', this)">💻 Technology</button>
+      <button class="btn btn-sm btn-outline" onclick="setFilter('Science', this)">🔬 Science</button>
+      <button class="btn btn-sm btn-outline" onclick="setFilter('General', this)">🌍 General</button>
+      <button class="btn btn-sm btn-outline" onclick="setFilter('Math', this)">➕ Math</button>
+      <button class="btn btn-sm btn-outline" onclick="setFilter('History', this)">📜 History</button>
+      <button class="btn btn-sm btn-outline" onclick="setFilter('Sports', this)">⚽ Sports</button>
+      <button class="btn btn-sm btn-outline" onclick="setFilter('Entertainment', this)">🎬 Entertainment</button>
+    </div>
+
+    <!-- QUIZ CARDS GRID -->
+    <div class="quiz-grid" id="quiz-grid">
+      <!-- Filled by JavaScript -->
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="logo" style="font-size:1.3rem">Quiz<span>Zone</span></div>
+    <p style="color: var(--muted); margin-top: 8px; font-size: .85rem;">All data stored locally on your device.</p>
+  </footer>
+
+  <script src="../js/db.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+
+    let activeCategory = ""; // currently selected filter
+
+    /* Render the quiz list, with optional search + category filter */
+    function renderList() {
+      const searchText = document.getElementById("search-input").value.toLowerCase();
+      let quizzes = getAllQuizzes();
+
+      // Filter by search text
+      if (searchText) {
+        quizzes = quizzes.filter(q =>
+          q.title.toLowerCase().includes(searchText) ||
+          (q.category || "").toLowerCase().includes(searchText) ||
+          (q.description || "").toLowerCase().includes(searchText)
+        );
+      }
+
+      // Filter by category
+      if (activeCategory) {
+        quizzes = quizzes.filter(q => q.category === activeCategory);
+      }
+
+      const grid = document.getElementById("quiz-grid");
+
+      if (quizzes.length === 0) {
+        grid.innerHTML = `<p class="empty-msg">No quizzes found. <a href="create.html">Create one!</a></p>`;
+        return;
+      }
+
+      grid.innerHTML = quizzes.map(q => buildQuizCard(q)).join("");
+    }
+
+    /* Set the active category filter */
+    function setFilter(cat, btn) {
+      activeCategory = cat;
+
+      // Highlight the active button
+      document.querySelectorAll("#cat-filters .btn").forEach(b => b.classList.remove("active-filter"));
+      btn.classList.add("active-filter");
+
+      renderList();
+    }
+
+    // Style for active filter button (reuse accent color inline)
+    const style = document.createElement("style");
+    style.textContent = `.active-filter { background: var(--accent) !important; color: #000 !important; border-color: var(--accent) !important; }`;
+    document.head.appendChild(style);
+
+    // Run on page load
+    renderList();
+    updateNavUser();
+  </script>
+</body>
+</html>

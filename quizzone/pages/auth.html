@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>QuizZone – Login / Register</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <a href="../index.html" class="logo">Quiz<span>Zone</span></a>
+    <div class="nav-links" id="nav-links">
+      <a href="../index.html" class="nav-btn">Home</a>
+      <a href="quizlist.html" class="nav-btn">Browse Quizzes</a>
+      <a href="create.html" class="nav-btn">Create Quiz</a>
+      <span id="nav-user-area"></span>
+    </div>
+    <button class="hamburger" onclick="toggleMenu()">☰</button>
+  </nav>
+
+  <!-- AUTH FORM -->
+  <div class="auth-page">
+    <div class="auth-box">
+      <h2>Welcome to QuizZone</h2>
+      <p class="sub">Login or create an account to create and manage your quizzes.</p>
+
+      <!-- Tab Buttons -->
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tab-login" onclick="switchTab('login')">Login</button>
+        <button class="auth-tab" id="tab-register" onclick="switchTab('register')">Register</button>
+      </div>
+
+      <!-- ---- LOGIN FORM ---- -->
+      <div id="form-login">
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="login-email" placeholder="your@email.com" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="login-pass" placeholder="Enter your password" />
+        </div>
+        <button class="btn btn-primary" style="width: 100%; justify-content: center;" onclick="handleLogin()">
+          Login →
+        </button>
+        <p class="text-muted text-center mt-4" style="font-size: .82rem;">
+          Demo: <strong>demo@quizzone.io</strong> / <strong>demo123</strong>
+        </p>
+      </div>
+
+      <!-- ---- REGISTER FORM ---- -->
+      <div id="form-register" style="display: none;">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="reg-username" placeholder="Choose a username" />
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="reg-email" placeholder="your@email.com" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="reg-pass" placeholder="At least 6 characters" />
+        </div>
+        <button class="btn btn-primary" style="width: 100%; justify-content: center;" onclick="handleRegister()">
+          Create Account →
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Load scripts -->
+  <script src="../js/db.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+
+    /* Switch between Login and Register tabs */
+    function switchTab(tab) {
+      document.getElementById("form-login").style.display    = tab === "login"    ? "block" : "none";
+      document.getElementById("form-register").style.display = tab === "register" ? "block" : "none";
+      document.getElementById("tab-login").classList.toggle("active",    tab === "login");
+      document.getElementById("tab-register").classList.toggle("active", tab === "register");
+    }
+
+    /* Handle Login button click */
+    function handleLogin() {
+      const email = document.getElementById("login-email").value.trim();
+      const pass  = document.getElementById("login-pass").value;
+
+      if (!email || !pass) {
+        showToast("Please fill in all fields", "error");
+        return;
+      }
+
+      const result = attemptLogin(email, pass);
+
+      if (result.success) {
+        loginUser(result.user);
+        showToast("Welcome back, " + result.user.username + "! 🎉", "success");
+        setTimeout(() => { window.location.href = "dashboard.html"; }, 1200);
+      } else {
+        showToast(result.message, "error");
+      }
+    }
+
+    /* Handle Register button click */
+    function handleRegister() {
+      const username = document.getElementById("reg-username").value.trim();
+      const email    = document.getElementById("reg-email").value.trim();
+      const pass     = document.getElementById("reg-pass").value;
+
+      if (!username || !email || !pass) {
+        showToast("Please fill in all fields", "error");
+        return;
+      }
+
+      if (pass.length < 6) {
+        showToast("Password must be at least 6 characters", "error");
+        return;
+      }
+
+      const result = registerUser(username, email, pass);
+
+      if (result.success) {
+        loginUser(result.user);
+        showToast("Account created! Welcome, " + username + "! 🎉", "success");
+        setTimeout(() => { window.location.href = "dashboard.html"; }, 1200);
+      } else {
+        showToast(result.message, "error");
+      }
+    }
+
+    /* If already logged in, redirect to dashboard */
+    const user = getCurrentUser();
+    if (user) {
+      window.location.href = "dashboard.html";
+    }
+
+    updateNavUser();
+  </script>
+</body>
+</html>

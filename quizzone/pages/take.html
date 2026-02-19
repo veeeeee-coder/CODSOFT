@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>QuizZone – Take Quiz</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <a href="../index.html" class="logo">Quiz<span>Zone</span></a>
+    <div class="nav-links" id="nav-links">
+      <a href="../index.html" class="nav-btn">Home</a>
+      <a href="quizlist.html" class="nav-btn">Browse Quizzes</a>
+      <a href="create.html" class="nav-btn">Create Quiz</a>
+      <span id="nav-user-area"></span>
+    </div>
+    <button class="hamburger" onclick="toggleMenu()">☰</button>
+  </nav>
+
+  <div class="page-wrap" id="quiz-wrap">
+    <!-- Content is built by JavaScript below -->
+    <p class="text-muted text-center">Loading quiz…</p>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="logo" style="font-size:1.3rem">Quiz<span>Zone</span></div>
+  </footer>
+
+  <script src="../js/db.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+
+    /* ---- Quiz state variables ---- */
+    let quiz       = null;   // the quiz object
+    let current    = 0;      // index of current question
+    let answers    = [];     // array of selected answer indexes
+
+    /* ---- Load the quiz using the ?id= URL parameter ---- */
+    function loadQuiz() {
+      const id = getParam("id");
+
+      if (!id) {
+        document.getElementById("quiz-wrap").innerHTML = `
+          <div class="text-center" style="padding: 60px 20px;">
+            <h2 style="font-family: var(--font-head);">No quiz selected</h2>
+            <p class="text-muted" style="margin: 12px 0 24px;">Go back and choose a quiz to play.</p>
+            <a href="quizlist.html" class="btn btn-primary">Browse Quizzes</a>
+          </div>
+        `;
+        return;
+      }
+
+      quiz = getQuizById(id);
+
+      if (!quiz) {
+        document.getElementById("quiz-wrap").innerHTML = `
+          <div class="text-center" style="padding: 60px 20px;">
+            <h2 style="font-family: var(--font-head);">Quiz not found</h2>
+            <a href="quizlist.html" class="btn btn-primary" style="margin-top: 16px;">Browse Quizzes</a>
+          </div>
+        `;
+        return;
+      }
+
+      // Initialize answer array with nulls (no answer selected yet)
+      answers = new Array(quiz.questions.length).fill(null);
+
+      // Show the first question
+      renderQuestion();
+    }
+
+    /* ---- Render the current question ---- */
+    function renderQuestion() {
+      const total = quiz.questions.length;
+      const q     = quiz.questions[current];
+      const pct   = Math.round((current / total) * 100);
+
+      document.title = `QuizZone – ${quiz.title}`;
+
+      document.getElementById("quiz-wrap").innerHTML = `
+        <!-- Quiz Header -->
+        <div style="margin-bottom: 20px;">
+          <h1 class="page-title">${quiz.title}</h1>
+          <p class="text-muted">${quiz.description || ""}</p>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="progress-wrap">
+          <div class="progress-bar" style="width: ${pct}%"></div>
+        </div>
+        <p class="text-muted" style="text-align: right; font-size: .8rem; margin-top: 6px; margin-bottom: 20px;">
+          Question ${current + 1} of ${total}
+        </p>
+
+        <!-- Question Card -->
+        <div class="q-card">
+          <div class="q-card-counter">Q${current + 1} / ${total}</div>
+          <div class="q-card-text">${q.text}</div>
+
+          <!-- Answer Choices -->
+          <div class="choices" id="choices">
+            ${q.options.map((opt, i) => `
+              <button
+                class="choice-btn ${answers[current] === i ? "selected" : ""}"
+                onclick="selectAnswer(${i})"
+                id="choice-${i}"
+              >
+                <span class="choice-letter">${"ABCD"[i]}</span>
+                ${opt}
+              </button>
+            `).join("")}
+          </div>
+        </div>
+
+        <!-- Navigation Buttons -->
+        <div class="flex gap-3" style="justify-content: flex-end; margin-top: 24px;">
+          ${current > 0 ? `<button class="btn btn-outline" onclick="prevQuestion()">← Back</button>` : ""}
+          ${current < total - 1
+            ? `<button class="btn btn-primary" onclick="nextQuestion()">Next →</button>`
+            : `<button class="btn btn-success" onclick="submitQuiz()">🏁 Submit Quiz</button>`
+          }
+        </div>
+      `;
+    }
+
+    /* ---- Record the user's answer for current question ---- */
+    function selectAnswer(index) {
+      answers[current] = index;
+
+      // Highlight selected button
+      document.querySelectorAll(".choice-btn").forEach((btn, i) => {
+        btn.classList.toggle("selected", i === index);
+      });
+    }
+
+    /* ---- Go to next question ---- */
+    function nextQuestion() {
+      current++;
+      renderQuestion();
+    }
+
+    /* ---- Go to previous question ---- */
+    function prevQuestion() {
+      current--;
+      renderQuestion();
+    }
+
+    /* ---- Submit quiz and show results ---- */
+    function submitQuiz() {
+      // Count correct answers
+      let score = 0;
+      quiz.questions.forEach((q, i) => {
+        if (answers[i] === q.correct) score++;
+      });
+
+      const total = quiz.questions.length;
+      const pct   = Math.round((score / total) * 100);
+
+      // Save attempt to database
+      const user = getCurrentUser();
+      saveAttempt({
+        quizId:    quiz.id,
+        quizTitle: quiz.title,
+        userId:    user ? user.id : null,
+        userName:  user ? user.username : "Guest",
+        score:     score,
+        total:     total,
+        percent:   pct
+      });
+
+      // Determine emoji/message based on score
+      let emoji = "💪";
+      let msg   = "Keep Practicing!";
+      if (pct === 100) { emoji = "🏆"; msg = "Perfect Score!"; }
+      else if (pct >= 80) { emoji = "🎉"; msg = "Excellent Work!"; }
+      else if (pct >= 60) { emoji = "👍"; msg = "Good Job!"; }
+      else if (pct >= 40) { emoji = "😊"; msg = "Not Bad!"; }
+
+      // Color the ring based on score
+      const ringColor = pct >= 60 ? "var(--accent2)" : "var(--accent)";
+
+      // Build review HTML for each question
+      const reviewHTML = quiz.questions.map((q, i) => {
+        const userAnswer    = answers[i];
+        const isCorrect     = userAnswer === q.correct;
+        const noAnswer      = userAnswer === null;
+
+        return `
+          <div class="review-item">
+            <div class="review-q">${i + 1}. ${q.text}</div>
+            ${noAnswer
+              ? `<div><span class="review-ans your-wrong">No answer given</span></div>`
+              : !isCorrect
+                ? `<div><span class="review-ans your-wrong">Your answer: ${q.options[userAnswer]}</span></div>`
+                : ""
+            }
+            <div>
+              <span class="review-ans correct-ans">
+                ${isCorrect ? "✓ " : "Correct answer: "} ${q.options[q.correct]}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Render results page
+      document.getElementById("quiz-wrap").innerHTML = `
+        <h1 class="page-title" style="margin-bottom: 24px;">🏆 Quiz <span>Results</span></h1>
+
+        <!-- Score Ring -->
+        <div class="result-hero">
+          <div class="score-ring" style="border-color: ${ringColor};">
+            <div class="score-pct" style="color: ${ringColor};">${pct}%</div>
+            <div class="score-lbl">${score} / ${total}</div>
+          </div>
+          <div class="result-msg">${emoji} ${msg}</div>
+          <p class="text-muted">${quiz.title}</p>
+        </div>
+
+        <!-- Answer Review -->
+        <h2 style="font-family: var(--font-head); font-size: 1.2rem; margin-bottom: 16px;">
+          Answer Review
+        </h2>
+        <div class="review-list">
+          ${reviewHTML}
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex gap-3" style="margin-top: 28px; flex-wrap: wrap;">
+          <button class="btn btn-primary" onclick="retakeQuiz()">🔄 Retake Quiz</button>
+          <a href="quizlist.html" class="btn btn-outline">Browse More Quizzes</a>
+          <a href="../index.html" class="btn btn-outline">Go Home</a>
+        </div>
+      `;
+    }
+
+    /* ---- Retake the same quiz ---- */
+    function retakeQuiz() {
+      current = 0;
+      answers = new Array(quiz.questions.length).fill(null);
+      renderQuestion();
+    }
+
+    // ---- Initialize ----
+    loadQuiz();
+    updateNavUser();
+  </script>
+</body>
+</html>

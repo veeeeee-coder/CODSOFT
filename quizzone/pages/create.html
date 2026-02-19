@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>QuizZone – Create a Quiz</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <a href="../index.html" class="logo">Quiz<span>Zone</span></a>
+    <div class="nav-links" id="nav-links">
+      <a href="../index.html" class="nav-btn">Home</a>
+      <a href="quizlist.html" class="nav-btn">Browse Quizzes</a>
+      <a href="create.html" class="nav-btn active">Create Quiz</a>
+      <span id="nav-user-area"></span>
+    </div>
+    <button class="hamburger" onclick="toggleMenu()">☰</button>
+  </nav>
+
+  <div class="page-wrap">
+    <h1 class="page-title">✏️ Create a <span>Quiz</span></h1>
+    <p class="text-muted" style="margin-bottom: 32px;">Fill in your quiz details below, then add questions one by one.</p>
+
+    <!-- QUIZ DETAILS SECTION -->
+    <div class="form-wrap" style="margin-bottom: 24px;">
+      <h2>Quiz Details</h2>
+      <p class="sub">Basic information about your quiz</p>
+
+      <div class="form-group">
+        <label>Quiz Title *</label>
+        <input type="text" id="quiz-title" placeholder="e.g. Ultimate Science Quiz" />
+      </div>
+
+      <div class="form-group">
+        <label>Description</label>
+        <textarea id="quiz-desc" placeholder="What is this quiz about? Give a short description."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Category</label>
+        <select id="quiz-category">
+          <option value="General">General Knowledge</option>
+          <option value="Technology">Technology</option>
+          <option value="Science">Science</option>
+          <option value="Math">Mathematics</option>
+          <option value="History">History</option>
+          <option value="Sports">Sports</option>
+          <option value="Entertainment">Entertainment</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- QUESTIONS SECTION -->
+    <div class="form-wrap" style="margin-bottom: 24px;">
+      <h2>Questions</h2>
+      <p class="sub">
+        Add at least 1 question. Each question has 4 options — click the <strong>✓ Correct</strong>
+        radio button next to the right answer.
+      </p>
+
+      <!-- Questions are added here by JavaScript -->
+      <div id="questions-container"></div>
+
+      <button class="btn btn-outline" onclick="addQuestion()" style="margin-top: 8px;">
+        + Add Question
+      </button>
+    </div>
+
+    <!-- SAVE BUTTON -->
+    <div class="form-wrap">
+      <button class="btn btn-primary" onclick="saveQuizHandler()" style="width: 100%; justify-content: center; font-size: 1rem;">
+        💾 Save & Publish Quiz
+      </button>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="logo" style="font-size:1.3rem">Quiz<span>Zone</span></div>
+    <p style="color: var(--muted); margin-top: 8px; font-size: .85rem;">All data stored locally on your device.</p>
+  </footer>
+
+  <script src="../js/db.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+
+    let questionCount = 0; // tracks how many question blocks have been added
+
+    /* Add a new question block to the form */
+    function addQuestion() {
+      questionCount++;
+      const num = questionCount;
+
+      const block = document.createElement("div");
+      block.className = "q-block";
+      block.id = "qblock-" + num;
+
+      block.innerHTML = `
+        <div class="q-block-num">QUESTION ${num}</div>
+        <button class="remove-q-btn" onclick="removeQuestion(${num})" title="Remove this question">✕</button>
+
+        <div class="form-group">
+          <label>Question Text *</label>
+          <input type="text" id="qtext-${num}" placeholder="Type your question here…" />
+        </div>
+
+        <label>Answer Options * <span style="color: var(--muted); font-weight: 400;">(mark the correct answer with ✓)</span></label>
+        <div class="options-grid">
+          ${["A", "B", "C", "D"].map((letter, i) => `
+            <div class="option-row">
+              <input type="text" id="qopt-${num}-${i}" placeholder="Option ${letter}" />
+              <label class="radio-label" title="Mark as correct">
+                <input type="radio" name="correct-${num}" value="${i}" ${i === 0 ? "checked" : ""} />
+                ✓
+              </label>
+            </div>
+          `).join("")}
+        </div>
+      `;
+
+      document.getElementById("questions-container").appendChild(block);
+    }
+
+    /* Remove a question block */
+    function removeQuestion(num) {
+      const block = document.getElementById("qblock-" + num);
+      if (block) block.remove();
+    }
+
+    /* Save the quiz */
+    function saveQuizHandler() {
+      const user = getCurrentUser();
+
+      // Collect title and description
+      const title = document.getElementById("quiz-title").value.trim();
+      const desc  = document.getElementById("quiz-desc").value.trim();
+      const cat   = document.getElementById("quiz-category").value;
+
+      if (!title) {
+        showToast("Please enter a quiz title", "error");
+        return;
+      }
+
+      // Collect all question blocks still on the page
+      const blocks = document.querySelectorAll(".q-block");
+
+      if (blocks.length === 0) {
+        showToast("Please add at least one question", "error");
+        return;
+      }
+
+      const questions = [];
+      let hasError = false;
+
+      blocks.forEach(block => {
+        const num = block.id.replace("qblock-", "");
+
+        const text = document.getElementById("qtext-" + num)?.value.trim();
+        if (!text) { hasError = true; return; }
+
+        const options = ["A", "B", "C", "D"].map((_, i) =>
+          document.getElementById("qopt-" + num + "-" + i)?.value.trim() || ""
+        );
+
+        // Check all 4 options are filled
+        if (options.some(opt => opt === "")) {
+          hasError = true;
+          return;
+        }
+
+        // Get which radio is selected as correct
+        const correctEl = document.querySelector(`input[name="correct-${num}"]:checked`);
+        const correct = correctEl ? parseInt(correctEl.value) : 0;
+
+        questions.push({ text, options, correct });
+      });
+
+      if (hasError) {
+        showToast("Please fill in all question fields and options", "error");
+        return;
+      }
+
+      // Build the quiz object
+      const quiz = {
+        title,
+        description: desc,
+        category: cat,
+        author: user ? user.username : "Guest",
+        authorId: user ? user.id : null,
+        questions
+      };
+
+      const newId = saveQuiz(quiz);  // save to localStorage
+
+      showToast("Quiz saved successfully! 🎉", "success");
+
+      setTimeout(() => {
+        window.location.href = "take.html?id=" + newId;
+      }, 1200);
+    }
+
+    // Add the first question automatically when page loads
+    addQuestion();
+    updateNavUser();
+  </script>
+</body>
+</html>
