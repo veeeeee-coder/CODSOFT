@@ -75,3 +75,98 @@ jobboard/
         ├── components/
         ├── context/
         └── pages/
+
+
+
+# 📌 Task 2: Online Quiz Maker
+
+## 📖 Project Overview
+
+An interactive quiz platform that allows users to:
+
+- ✅ Create quizzes  
+- 📝 Attempt quizzes  
+- 🎯 Get instant results and feedback  
+
+This project provides a complete quiz management system with authentication, real-time scoring, and responsive UI.
+
+---
+
+## ✨ Features
+
+### 🏠 Home Page
+- Welcome message
+- Option to create a quiz
+- Option to take a quiz
+
+---
+
+### 📝 Quiz Creation
+- Create new quizzes
+- Add multiple-choice questions
+- Set correct answers
+- Save quizzes to database
+
+---
+
+### 🎯 Quiz Taking
+- Questions displayed one at a time
+- Multiple choice options
+- User answer selection
+- Navigation between questions
+
+---
+
+### 📊 Quiz Results
+- Final score display
+- Correct answers shown
+- Immediate feedback after submission
+
+---
+
+### 📚 Quiz Listing
+- Browse all available quizzes
+- Select and attempt quizzes
+- View quiz details
+
+---
+
+### 🔐 User Authentication
+- User registration
+- Secure login
+- JWT-based authentication
+- Personalized quiz experience
+
+---
+
+### 📱 Mobile Responsive
+- Optimized for all screen sizes
+- Works smoothly on mobile, tablet, and desktop
+
+---
+
+## 🛠️ Tech Stack
+
+### Frontend
+- React.js
+- HTML5
+- CSS3
+
+### Backend
+- Node.js
+- Express.js
+
+### Database
+- MongoDB / PostgreSQL
+
+### Authentication
+- JWT (JSON Web Token)
+
+---
+
+## 🚀 Installation & Setup
+
+### 1️⃣ Clone the repository
+```bash
+git clone https://github.com/your-username/online-quiz-maker.git
+cd online-quiz-maker
