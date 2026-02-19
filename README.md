@@ -164,9 +164,3 @@ This project provides a complete quiz management system with authentication, rea
 
 ---
 
-## 🚀 Installation & Setup
-
-### 1️⃣ Clone the repository
-```bash
-git clone https://github.com/your-username/online-quiz-maker.git
-cd online-quiz-maker
